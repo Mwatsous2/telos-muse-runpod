@@ -1,0 +1,17 @@
+# Telos Analytics — Pre-baked RunPod Image for Meta Muse-Glimmer-1.5-30B (BF16)
+# Eliminates the 4-5 minute vLLM / scipy / hf_xet / rclone install step on every Pod launch.
+FROM runpod/pytorch:3.1.0-cu1320-torch280-ubuntu2404
+
+ENV UV_CACHE_DIR=/tmp/uv-cache \
+    HF_HOME=/root/.cache/huggingface \
+    HF_XET_HIGH_PERFORMANCE=1
+
+RUN apt-get update -qq && \
+    apt-get install -y -qq zip unzip curl rclone && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir -q uv && \
+    uv venv --clear /opt/vllm && \
+    uv pip install --python /opt/vllm/bin/python --pre vllm --extra-index-url https://wheels.vllm.ai/nightly && \
+    uv pip install --python /opt/vllm/bin/python -U "huggingface_hub[hf_xet]" pymupdf scipy pandas jsonschema && \
+    rm -rf /tmp/uv-cache
